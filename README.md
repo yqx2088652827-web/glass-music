@@ -1,14 +1,14 @@
 # 音乐 · Android
 
 > 参照 Apple Music 聆听体验的 Android 纯本地音乐播放器。音频始终留在设备上，云端只用于补全歌曲信息。
-> 当前版本：**0.2.0（versionCode 8）**，功能补全完成，编译、单元测试与 lint 通过，已完成基础真机布局与交互验证。
+> 当前版本：**0.3.0（versionCode 9）**。本版完成悬浮底栏重构（3 Tab、纯玻璃配色、滚动收缩态、个人中心入口）、弹窗/按钮液态玻璃化、图标重绘，以及歌词与匹配元数据的繁→简转换。
 
 ## 下载
 
 在 [Releases](https://github.com/yqx2088652827-web/glass-music/releases) 页面下载最新安装包：
 
-- **`music-0.2.0-release.apk`**：正式签名包（包名 `com.Scorpio.music`，APK v2 签名，非 debuggable，推荐安装）。
-- `music-0.2.0-debug.apk`：调试签名包，仅用于测试。
+- **`music-0.3.0-release.apk`**：正式签名包（包名 `com.Scorpio.music`，APK v2 签名，非 debuggable，推荐安装）。
+- `music-0.3.0-debug.apk`：调试签名包，仅用于测试。
 
 > 安装前需在系统设置中允许「安装未知来源应用」。应用无账号体系，音频完全留在本机。
 
@@ -45,7 +45,7 @@
 - 通知中心展开控制包含随机、上一首、播放/暂停、下一首、循环五个按键
 - 蓝牙 / 有线耳机媒体键、音频焦点与耳机拔出暂停
 - 播放 / 暂停、上一首、下一首、进度拖动、随机、列表循环、单曲循环
-- 左右滑动页面切换四个主 Tab，Tab 栏选中状态同步
+- 左右滑动页面切换三个主 Tab（主页/资料库/搜索），Tab 栏选中状态同步；滚动时底栏在常态/收缩态之间切换
 - 重新点击当前 Tab 回到该页顶部
 - 播放队列查看、切换、移除；“下一首播放”和“加入队列”
 - 播放队列、当前曲目和进度本机保存，重启后恢复为暂停状态
@@ -152,12 +152,12 @@ Debug / Release APK：
 ```text
 app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release.apk
-dist/music-0.2.0-debug.apk
-dist/music-0.2.0-release.apk
+dist/music-0.3.0-debug.apk
+dist/music-0.3.0-release.apk
 ```
 
-- Debug：`versionCode 8` / `versionName 0.2.0-debug`，包名 `com.Scorpio.music`，使用本机 debug 签名。
-- Release：`versionCode 8` / `versionName 0.2.0`，包名 `com.Scorpio.music`，使用 `keystore/music-release.jks` 签名（v2 签名，非 debuggable）。
+- Debug：`versionCode 9` / `versionName 0.3.0-debug`，包名 `com.Scorpio.music`，使用本机 debug 签名。
+- Release：`versionCode 9` / `versionName 0.3.0`，包名 `com.Scorpio.music`，使用 `keystore/music-release.jks` 签名（v2 签名，非 debuggable）。
 
 Release 签名配置从根目录 `keystore.properties` 读取，密钥文件与密码文件均已加入 `.gitignore`。**请务必备份 `keystore/music-release.jks` 与 `keystore.properties`**：丢失后将无法再用同一签名发布更新；不要公开分享这两个文件。
 
@@ -220,7 +220,7 @@ app/src/main/java/com/yinyue/music/
 - 开启云端匹配后，仅发送歌名、歌手、专辑和时长；封面与歌词下载后缓存在本机。
 - 第三方服务：iTunes Search API、MusicBrainz（降级）、Cover Art Archive（封面）、LRCLIB（歌词）。关闭云端匹配后不会发起元数据请求。
 - 标签写回与内嵌歌词读取均在本机完成；写入前保存原标签快照，不修改音频数据。
-- 启动图标由仓库根目录的 `图标.png` 重新生成：青色背景、白色图形居中并缩放为 108dp 图层的 50%，四周保留充足青色留白。
+- 启动图标由仓库根目录的 `图标.png` 重新生成：白色背景、黑色 ♫ 图形居中并缩放为 108dp 图层的 50%。
 
 ## 验证状态
 
@@ -230,6 +230,6 @@ app/src/main/java/com/yinyue/music/
 - `./gradlew :app:assembleRelease`：通过
 - `./gradlew :app:testDebugUnitTest`：通过（4 个测试类，12 个测试，0 失败）
 - `./gradlew :app:lintDebug`：通过（0 error；仍有版本更新、硬编码文案等 warning）
-- Debug APK：`dist/music-0.2.0-debug.apk`，`versionCode=8`，`versionName=0.2.0-debug`，包名 `com.Scorpio.music`，APK Signature Scheme v2 验证通过（Android Debug 证书）
-- Release APK：`dist/music-0.2.0-release.apk`，`versionCode=8`，`versionName=0.2.0`，包名 `com.Scorpio.music`，APK Signature Scheme v2 验证通过（发布证书），非 debuggable
+- Debug APK：`dist/music-0.3.0-debug.apk`，`versionCode=9`，`versionName=0.3.0-debug`，包名 `com.Scorpio.music`，APK Signature Scheme v2 验证通过（Android Debug 证书）
+- Release APK：`dist/music-0.3.0-release.apk`，`versionCode=9`，`versionName=0.3.0`，包名 `com.Scorpio.music`，APK Signature Scheme v2 验证通过（发布证书），非 debuggable
 - 设备端扫描、实际音频播放、通知栏、网络匹配、歌词、小组件与 Android Auto 尚未在本轮进行人工功能测试。

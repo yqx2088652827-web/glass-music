@@ -19,14 +19,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,16 +70,15 @@ fun WriteTagsDialog(
         MetadataFields.Year to "年份：${track.year.takeIf { it > 0 } ?: "（空）"}",
         MetadataFields.TrackNumber to "音轨号：${track.trackNumber}",
     )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("写入文件标签？") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 500.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
+    GlassAlertDialog(onDismissRequest = onDismiss) {
+        Text("写入文件标签？", style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 500.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
                 Text(
                     text = "只修改音频文件的文本标签，不改动音频内容或文件名。写入前会保存原标签快照；" +
                         "写入后会立即校验，失败会自动回滚。",
@@ -126,17 +123,19 @@ fun WriteTagsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-        confirmButton = {
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismiss) { Text("取消") }
+            Spacer(Modifier.width(8.dp))
             TextButton(
                 enabled = selected.isNotEmpty(),
                 onClick = { onConfirm(selected) },
             ) { Text("写入") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
-        },
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,7 +145,7 @@ fun DuplicateMergeSheet(
     onDismiss: () -> Unit,
     onMerge: (DuplicateGroup) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

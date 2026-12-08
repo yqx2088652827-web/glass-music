@@ -15,6 +15,8 @@ data class AppSettings(
     val crossfadeSeconds: Int = 0,
     val ignoredFolderKeys: Set<String> = emptySet(),
     val themeMode: ThemeMode = ThemeMode.System,
+    val nickname: String = "",
+    val avatarPath: String? = null,
 )
 
 class SettingsRepository(context: Context) {
@@ -36,6 +38,8 @@ class SettingsRepository(context: Context) {
         themeMode = runCatching {
             ThemeMode.valueOf(preferences.getString(KEY_THEME_MODE, ThemeMode.System.name).orEmpty())
         }.getOrDefault(ThemeMode.System),
+        nickname = preferences.getString(KEY_NICKNAME, "").orEmpty(),
+        avatarPath = preferences.getString(KEY_AVATAR_PATH, null),
     )
 
     fun save(settings: AppSettings) {
@@ -50,6 +54,11 @@ class SettingsRepository(context: Context) {
             .putInt(KEY_CROSSFADE, settings.crossfadeSeconds)
             .putStringSet(KEY_IGNORED_FOLDERS, settings.ignoredFolderKeys)
             .putString(KEY_THEME_MODE, settings.themeMode.name)
+            .putString(KEY_NICKNAME, settings.nickname)
+            .apply {
+                if (settings.avatarPath == null) remove(KEY_AVATAR_PATH)
+                else putString(KEY_AVATAR_PATH, settings.avatarPath)
+            }
             .apply()
     }
 
@@ -65,5 +74,7 @@ class SettingsRepository(context: Context) {
         const val KEY_CROSSFADE = "crossfade_seconds"
         const val KEY_IGNORED_FOLDERS = "ignored_folder_keys"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_NICKNAME = "nickname"
+        const val KEY_AVATAR_PATH = "avatar_path"
     }
 }

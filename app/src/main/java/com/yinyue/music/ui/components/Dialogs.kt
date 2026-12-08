@@ -1,6 +1,7 @@
 package com.yinyue.music.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,7 +98,7 @@ fun SongActionsSheet(
     onUndoTags: (() -> Unit)?,
     onRemoveFromLibrary: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -215,7 +214,14 @@ private fun ActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(MusicCornerRadius))
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(18.dp),
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +242,7 @@ fun PlaylistPickSheet(
     onCreateNew: () -> Unit,
 ) {
     val saved = playlists.filterNot(PlaylistSummary::isSystem)
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text("添加到播放列表", style = MaterialTheme.typography.headlineMedium)
             Text(
@@ -302,28 +308,29 @@ fun CreatePlaylistDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("名称") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
+    GlassAlertDialog(onDismissRequest = onDismiss) {
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("名称") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismiss) { Text("取消") }
+            Spacer(Modifier.width(8.dp))
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = { onConfirm(name.trim()) },
             ) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
-        },
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -336,7 +343,7 @@ fun PlaylistManageSheet(
     onExportM3u: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text(playlist.title, style = MaterialTheme.typography.headlineMedium)
             Text(
@@ -392,71 +399,75 @@ fun TrackEditDialog(
         mutableStateOf(track.discNumber.takeIf { it > 0 }?.toString().orEmpty())
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("编辑歌曲信息") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 520.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AlbumArtwork(
-                        seed = track.artworkSeed,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        shape = RoundedCornerShape(MusicCornerRadius),
-                        artworkPath = track.artworkPath,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    TextButton(onClick = onPickArtwork) { Text("更换封面") }
-                }
-                Text(
-                    text = "信息来源：${track.metadataSource.label()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
+    GlassAlertDialog(onDismissRequest = onDismiss) {
+        Text("编辑歌曲信息", style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .heightIn(max = 520.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AlbumArtwork(
+                    seed = track.artworkSeed,
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    shape = RoundedCornerShape(MusicCornerRadius),
+                    artworkPath = track.artworkPath,
                 )
-                Text(
-                    text = if (tagWritable) {
-                        "文件标签：可写回（需要逐次系统授权）"
-                    } else {
-                        "文件标签：仅更新应用内信息（SAF 文件夹、旧系统或只读文件不支持写回）"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                EditField("歌名", title) { title = it }
-                EditField("歌手", artist) { artist = it }
-                EditField("专辑", album) { album = it }
-                EditField("专辑艺人", albumArtist) { albumArtist = it }
-                EditField("年份", year, KeyboardType.Number) { year = it.filter(Char::isDigit).take(4) }
-                EditField("流派", genre) { genre = it }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EditField(
-                        label = "音轨号",
-                        value = trackNumber,
-                        type = KeyboardType.Number,
-                        modifier = Modifier.weight(1f),
-                    ) { trackNumber = it.filter(Char::isDigit).take(3) }
-                    EditField(
-                        label = "碟号",
-                        value = discNumber,
-                        type = KeyboardType.Number,
-                        modifier = Modifier.weight(1f),
-                    ) { discNumber = it.filter(Char::isDigit).take(3) }
-                }
-                if (onRestoreOriginal != null) {
-                    TextButton(onClick = onRestoreOriginal) {
-                        Text("恢复原始标签信息")
-                    }
+                Spacer(Modifier.width(12.dp))
+                TextButton(onClick = onPickArtwork) { Text("更换封面") }
+            }
+            Text(
+                text = "信息来源：${track.metadataSource.label()}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
+            )
+            Text(
+                text = if (tagWritable) {
+                    "文件标签：可写回（需要逐次系统授权）"
+                } else {
+                    "文件标签：仅更新应用内信息（SAF 文件夹、旧系统或只读文件不支持写回）"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            EditField("歌名", title) { title = it }
+            EditField("歌手", artist) { artist = it }
+            EditField("专辑", album) { album = it }
+            EditField("专辑艺人", albumArtist) { albumArtist = it }
+            EditField("年份", year, KeyboardType.Number) { year = it.filter(Char::isDigit).take(4) }
+            EditField("流派", genre) { genre = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EditField(
+                    label = "音轨号",
+                    value = trackNumber,
+                    type = KeyboardType.Number,
+                    modifier = Modifier.weight(1f),
+                ) { trackNumber = it.filter(Char::isDigit).take(3) }
+                EditField(
+                    label = "碟号",
+                    value = discNumber,
+                    type = KeyboardType.Number,
+                    modifier = Modifier.weight(1f),
+                ) { discNumber = it.filter(Char::isDigit).take(3) }
+            }
+            if (onRestoreOriginal != null) {
+                TextButton(onClick = onRestoreOriginal) {
+                    Text("恢复原始标签信息")
                 }
             }
-        },
-        confirmButton = {
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismiss) { Text("取消") }
+            Spacer(Modifier.width(8.dp))
             TextButton(
                 enabled = title.isNotBlank(),
                 onClick = {
@@ -474,11 +485,8 @@ fun TrackEditDialog(
                     )
                 },
             ) { Text("保存") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -510,7 +518,7 @@ fun MetadataMatchSheet(
     onApply: (MetadataCandidate) -> Unit,
 ) {
     var query by remember(state.track?.id) { mutableStateOf(state.query) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -674,15 +682,14 @@ fun MatchConfirmDialog(
     }
     var selectedFields by remember(track.id, candidate) { mutableStateOf(initiallySelected) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("选择要应用的信息") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 500.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
+    GlassAlertDialog(onDismissRequest = onDismiss) {
+        Text("选择要应用的信息", style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .heightIn(max = 500.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
                 Text(
                     text = "来源：${candidate.source} · 置信度 ${candidate.confidence}%",
                     style = MaterialTheme.typography.labelSmall,
@@ -802,19 +809,21 @@ fun MatchConfirmDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        },
-        confirmButton = {
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismiss) { Text("取消") }
+            Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { onConfirm(selectedFields) },
                 enabled = !isApplying && selectedFields.isNotEmpty(),
             ) {
                 Text(if (isApplying) "应用中…" else "应用")
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -883,7 +892,7 @@ fun QueueSheet(
     onSelect: (Int) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -948,7 +957,7 @@ fun OutputSheet(
     onDismiss: () -> Unit,
     onOpenBluetoothSettings: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Text("输出设备", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
@@ -998,7 +1007,7 @@ fun BatchMatchSheet(
     onDismiss: () -> Unit,
     onUndoBatch: () -> Unit,
 ) {
-    ModalBottomSheet(
+    GlassSheet(
         onDismissRequest = { if (!state.isRunning) onDismiss() },
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -1073,7 +1082,7 @@ fun FolderSelectionSheet(
                 .toSet(),
         )
     }
-    ModalBottomSheet(
+    GlassSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {

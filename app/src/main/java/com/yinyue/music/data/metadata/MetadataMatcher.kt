@@ -1,5 +1,6 @@
 package com.yinyue.music.data.metadata
 
+import com.yinyue.music.core.util.ChineseConverter
 import com.yinyue.music.domain.model.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,28 +90,32 @@ class MetadataMatcher {
         return buildList {
             for (index in 0 until recordings.length()) {
                 val item = recordings.optJSONObject(index) ?: continue
-                val title = item.optString("title").trim()
+                val title = ChineseConverter.toSimplified(item.optString("title").trim())
                 if (title.isBlank()) continue
-                val artist = item.optJSONArray("artist-credit")
-                    ?.let { credits ->
-                        buildList {
-                            for (creditIndex in 0 until credits.length()) {
-                                val credit = credits.optJSONObject(creditIndex) ?: continue
-                                credit.optString("name")
-                                    .ifBlank { credit.optJSONObject("artist")?.optString("name").orEmpty() }
-                                    .takeIf(String::isNotBlank)
-                                    ?.let(::add)
-                            }
-                        }.joinToString(" & ")
-                    }
-                    .orEmpty()
+                val artist = ChineseConverter.toSimplified(
+                    item.optJSONArray("artist-credit")
+                        ?.let { credits ->
+                            buildList {
+                                for (creditIndex in 0 until credits.length()) {
+                                    val credit = credits.optJSONObject(creditIndex) ?: continue
+                                    credit.optString("name")
+                                        .ifBlank { credit.optJSONObject("artist")?.optString("name").orEmpty() }
+                                        .takeIf(String::isNotBlank)
+                                        ?.let(::add)
+                                }
+                            }.joinToString(" & ")
+                        }
+                        .orEmpty(),
+                )
                 val release = item.optJSONArray("releases")?.optJSONObject(0)
-                val album = release?.optString("title").orEmpty()
+                val album = ChineseConverter.toSimplified(release?.optString("title").orEmpty())
                 val releaseId = release?.optString("id").orEmpty()
                 val year = release?.optString("date").orEmpty().take(4).toIntOrNull() ?: 0
                 val duration = item.optLong("length", 0L)
-                val genre = item.optJSONArray("tags")
-                    ?.optJSONObject(0)?.optString("name").orEmpty()
+                val genre = ChineseConverter.toSimplified(
+                    item.optJSONArray("tags")
+                        ?.optJSONObject(0)?.optString("name").orEmpty(),
+                )
                 val artworkUrl = releaseId.takeIf(String::isNotBlank)
                     ?.let { "https://coverartarchive.org/release/$it/front-500" }
                 add(
@@ -135,16 +140,16 @@ class MetadataMatcher {
     }
 
     private fun JSONObject.toCandidate(local: Track): MetadataCandidate? {
-        val trackName = optString("trackName").trim()
+        val trackName = ChineseConverter.toSimplified(optString("trackName").trim())
         if (trackName.isBlank()) return null
-        val artistName = optString("artistName").trim()
-        val collectionName = optString("collectionName").trim()
+        val artistName = ChineseConverter.toSimplified(optString("artistName").trim())
+        val collectionName = ChineseConverter.toSimplified(optString("collectionName").trim())
         val duration = optLong("trackTimeMillis", 0L)
         val artwork = optString("artworkUrl100")
             .replace("100x100bb", "600x600bb")
             .ifBlank { null }
         val releaseYear = optString("releaseDate").take(4).toIntOrNull() ?: 0
-        val genre = optString("primaryGenreName")
+        val genre = ChineseConverter.toSimplified(optString("primaryGenreName"))
         val trackNumber = optInt("trackNumber")
         val discNumber = optInt("discNumber")
 

@@ -385,6 +385,26 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun setMinDurationSeconds(seconds: Int) = updateSettings { it.copy(minDurationSeconds = seconds) }
     fun setGaplessPlayback(enabled: Boolean) = updateSettings { it.copy(gaplessPlayback = enabled) }
 
+    fun setNickname(nickname: String) = updateSettings { it.copy(nickname = nickname.trim().take(24)) }
+
+    fun setAvatarPath(path: String?) = updateSettings { it.copy(avatarPath = path) }
+
+    fun setAvatarFromUri(uri: Uri) {
+        viewModelScope.launch {
+            val path = withContext(Dispatchers.IO) {
+                runCatching {
+                    val app = getApplication<Application>()
+                    val file = java.io.File(app.filesDir, "avatar_image")
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        file.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    file.absolutePath
+                }.getOrNull()
+            }
+            if (path != null) setAvatarPath(path)
+        }
+    }
+
     fun setCrossfadeSeconds(seconds: Int) {
         val safe = seconds.coerceIn(0, 12)
         updateSettings { it.copy(crossfadeSeconds = safe) }

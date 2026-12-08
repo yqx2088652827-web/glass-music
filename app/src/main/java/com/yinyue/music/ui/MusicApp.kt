@@ -13,15 +13,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.pager.HorizontalPager
@@ -45,11 +49,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,9 +78,11 @@ import com.yinyue.music.data.metadata.MetadataCandidate
 import com.yinyue.music.domain.model.PlaylistSummary
 import com.yinyue.music.domain.model.Track
 import com.yinyue.music.ui.components.BatchMatchSheet
+import com.yinyue.music.ui.components.CollapsedDock
 import com.yinyue.music.ui.components.CreatePlaylistDialog
 import com.yinyue.music.ui.components.DuplicateMergeSheet
 import com.yinyue.music.ui.components.FloatingTabBar
+import com.yinyue.music.ui.components.LocalAppHazeState
 import com.yinyue.music.ui.components.MatchConfirmDialog
 import com.yinyue.music.ui.components.MetadataMatchSheet
 import com.yinyue.music.ui.components.MiniPlayer
@@ -95,6 +103,7 @@ import com.yinyue.music.ui.screens.LibraryScreen
 import com.yinyue.music.ui.screens.LyricsScreen
 import com.yinyue.music.ui.screens.NowPlayingScreen
 import com.yinyue.music.ui.screens.OnboardingScreen
+import com.yinyue.music.ui.screens.PersonalCenterScreen
 import com.yinyue.music.ui.screens.PlaylistDetailScreen
 import com.yinyue.music.ui.screens.SearchScreen
 import com.yinyue.music.ui.screens.SettingsScreen
@@ -154,8 +163,14 @@ fun MusicApp(
     var pendingTagTrackId by remember { mutableStateOf<String?>(null) }
     var pendingTagFields by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showAudioSettingsDialog by remember { mutableStateOf(false) }
+    var isPersonalCenterOpen by rememberSaveable { mutableStateOf(false) }
+    var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+
+    // Per-tab collapsed flag: true when the page is scrolled away from both top and bottom.
+    val scrollExtents = remember { mutableStateMapOf<Int, Boolean>() }
 
     val selectedTab = RootTab.entries[selectedTabIndex]
+    val dockCollapsed = (scrollExtents[selectedTabIndex] ?: false) && uiState.currentTrack != null
     val isImeVisible = WindowInsets.isImeVisible
 
     LaunchedEffect(selectedTabIndex) {
@@ -311,6 +326,12 @@ fun MusicApp(
         }
     }
 
+    val avatarPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) viewModel.setAvatarFromUri(uri)
+    }
+
     val requestScan: () -> Unit = {
         if (hasAudioPermission) {
             viewModel.scanDevice()
@@ -398,19 +419,22 @@ fun MusicApp(
         }
     }
 
-    BackHandler(enabled = isLyricsOpen || isPlayerOpen || detail != null) {
+    BackHandler(enabled = isLyricsOpen || isPlayerOpen || detail != null || isSettingsOpen || isPersonalCenterOpen) {
         when {
             isLyricsOpen -> viewModel.closeLyrics()
             isPlayerOpen -> isPlayerOpen = false
+            isSettingsOpen -> isSettingsOpen = false
+            isPersonalCenterOpen -> isPersonalCenterOpen = false
             else -> detail = null
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
+    CompositionLocalProvider(LocalAppHazeState provides hazeState) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -433,6 +457,10 @@ fun MusicApp(
                             onScan = requestScan,
                             onImportFiles = { importFilesLauncher.launch(arrayOf("audio/*")) },
                             onImportFolder = { importFolderLauncher.launch(null) },
+                            onOpenPersonalCenter = { isPersonalCenterOpen = true },
+                            onScrollExtentChanged = { atTop, atBottom ->
+                                scrollExtents[RootTab.Home.ordinal] = !atTop && !atBottom
+                            },
                             scrollToTopSignal = tabReselectSignal,
                         )
 
@@ -455,6 +483,9 @@ fun MusicApp(
                             onBulkAddToQueue = viewModel::addTracksToQueue,
                             onBulkAddToPlaylist = { addToPlaylistTracks = it },
                             onRequestRemoveTracks = { removeTracksTarget = it },
+                            onScrollExtentChanged = { atTop, atBottom ->
+                                scrollExtents[RootTab.Library.ordinal] = !atTop && !atBottom
+                            },
                             scrollToTopSignal = tabReselectSignal,
                         )
 
@@ -468,27 +499,9 @@ fun MusicApp(
                                 selectedTabIndex = RootTab.Library.ordinal
                             },
                             onOpenHome = { selectedTabIndex = RootTab.Home.ordinal },
-                            scrollToTopSignal = tabReselectSignal,
-                        )
-
-                        RootTab.Settings -> SettingsScreen(
-                            uiState = uiState,
-                            onScan = requestScan,
-                            onImportFiles = { importFilesLauncher.launch(arrayOf("audio/*")) },
-                            onImportFolder = { importFolderLauncher.launch(null) },
-                            onShortAudioChange = viewModel::setIncludeShortAudio,
-                            onMinDurationChange = viewModel::setMinDurationSeconds,
-                            onCloudMatchingChange = viewModel::setCloudMatchingEnabled,
-                            onWifiOnlyChange = viewModel::setWifiOnly,
-                            onAutoLyricsChange = viewModel::setAutoFetchLyrics,
-                            onBatchMatch = viewModel::startBatchMatching,
-                            onSleepTimerChange = viewModel::setSleepTimer,
-                            onGaplessChange = viewModel::setGaplessPlayback,
-                            onCrossfadeChange = viewModel::setCrossfadeSeconds,
-                            onOpenDuplicateFinder = viewModel::openDuplicateFinder,
-                            onThemeModeChange = viewModel::setThemeMode,
-                            onClearArtworkCache = viewModel::clearArtworkCache,
-                            onFolderVisibilityChange = viewModel::setIgnoredFolders,
+                            onScrollExtentChanged = { atTop, atBottom ->
+                                scrollExtents[RootTab.Search.ordinal] = !atTop && !atBottom
+                            },
                             scrollToTopSignal = tabReselectSignal,
                         )
                     }
@@ -578,37 +591,59 @@ fun MusicApp(
             enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
             exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 }),
         ) {
-            Column {
-                val currentTrack = uiState.currentTrack
-                if (currentTrack != null) {
-                    MiniPlayer(
+            val currentTrack = uiState.currentTrack
+            val selectTab: (RootTab) -> Unit = { tab ->
+                detail = null
+                if (tab == selectedTab) {
+                    tabReselectSignal++
+                } else {
+                    selectedTabIndex = tab.ordinal
+                    tabReselectSignal = 0
+                }
+            }
+            AnimatedContent(
+                targetState = dockCollapsed,
+                transitionSpec = {
+                    (fadeIn(tween(260)) + scaleIn(initialScale = 0.92f, animationSpec = tween(260)))
+                        .togetherWith(fadeOut(tween(200)) + scaleOut(targetScale = 0.96f, animationSpec = tween(200)))
+                },
+                label = "dock-morph",
+            ) { collapsed ->
+                if (collapsed && currentTrack != null) {
+                    CollapsedDock(
+                        selectedTab = selectedTab,
                         track = currentTrack,
                         isPlaying = uiState.isPlaying,
-                        progress = if (uiState.durationMs > 0) {
-                            uiState.positionMs.toFloat() / uiState.durationMs
-                        } else {
-                            0f
-                        },
                         hazeState = hazeState,
-                        onOpen = { isPlayerOpen = true },
+                        onTabSelected = selectTab,
+                        onOpenPlayer = { isPlayerOpen = true },
                         onTogglePlayPause = viewModel::togglePlayPause,
-                        onNext = viewModel::next,
                     )
-                    Spacer(Modifier.height(8.dp))
-                }
-                FloatingTabBar(
-                    selectedTab = selectedTab,
-                    onTabSelected = { tab ->
-                        detail = null
-                        if (tab == selectedTab) {
-                            tabReselectSignal++
-                        } else {
-                            selectedTabIndex = tab.ordinal
-                            tabReselectSignal = 0
+                } else {
+                    Column {
+                        if (currentTrack != null) {
+                            MiniPlayer(
+                                track = currentTrack,
+                                isPlaying = uiState.isPlaying,
+                                progress = if (uiState.durationMs > 0) {
+                                    uiState.positionMs.toFloat() / uiState.durationMs
+                                } else {
+                                    0f
+                                },
+                                hazeState = hazeState,
+                                onOpen = { isPlayerOpen = true },
+                                onTogglePlayPause = viewModel::togglePlayPause,
+                                onNext = viewModel::next,
+                            )
+                            Spacer(Modifier.height(8.dp))
                         }
-                    },
-                    hazeState = hazeState,
-                )
+                        FloatingTabBar(
+                            selectedTab = selectedTab,
+                            onTabSelected = selectTab,
+                            hazeState = hazeState,
+                        )
+                    }
+                }
             }
         }
 
@@ -636,6 +671,51 @@ fun MusicApp(
                     onOutput = { showOutput = true },
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = isPersonalCenterOpen,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
+        ) {
+            PersonalCenterScreen(
+                nickname = uiState.settings.nickname,
+                avatarPath = uiState.settings.avatarPath,
+                onBack = { isPersonalCenterOpen = false },
+                onPickAvatar = { avatarPicker.launch("image/*") },
+                onNicknameChange = viewModel::setNickname,
+                onOpenSettings = { isSettingsOpen = true },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = isSettingsOpen,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
+        ) {
+            SettingsScreen(
+                uiState = uiState,
+                onScan = requestScan,
+                onImportFiles = { importFilesLauncher.launch(arrayOf("audio/*")) },
+                onImportFolder = { importFolderLauncher.launch(null) },
+                onShortAudioChange = viewModel::setIncludeShortAudio,
+                onMinDurationChange = viewModel::setMinDurationSeconds,
+                onCloudMatchingChange = viewModel::setCloudMatchingEnabled,
+                onWifiOnlyChange = viewModel::setWifiOnly,
+                onAutoLyricsChange = viewModel::setAutoFetchLyrics,
+                onBatchMatch = viewModel::startBatchMatching,
+                onSleepTimerChange = viewModel::setSleepTimer,
+                onGaplessChange = viewModel::setGaplessPlayback,
+                onCrossfadeChange = viewModel::setCrossfadeSeconds,
+                onOpenDuplicateFinder = viewModel::openDuplicateFinder,
+                onThemeModeChange = viewModel::setThemeMode,
+                onClearArtworkCache = viewModel::clearArtworkCache,
+                onFolderVisibilityChange = viewModel::setIgnoredFolders,
+                scrollToTopSignal = 0,
+                onBack = { isSettingsOpen = false },
+            )
         }
 
         if (isLyricsOpen) {
@@ -1003,5 +1083,6 @@ fun MusicApp(
                     .clickable(onClick = {}),
             )
         }
+    }
     }
 }

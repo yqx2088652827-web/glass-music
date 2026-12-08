@@ -53,13 +53,13 @@ fun FloatingTabBar(
         hazeState = hazeState,
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp),
-        shape = RoundedCornerShape(32.dp),
+            .height(56.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(6.dp),
+                .padding(5.dp),
         ) {
             val tabs = RootTab.entries
             val itemWidth = maxWidth / tabs.size
@@ -77,8 +77,8 @@ fun FloatingTabBar(
                     .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                     .width(itemWidth)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.22f else 0.13f)),
+                    .clip(RoundedCornerShape(23.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.10f else 0.08f)),
             )
 
             Row(
@@ -91,9 +91,9 @@ fun FloatingTabBar(
                     val selected = selectedTab == tab
                     val tint by animateColorAsState(
                         targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onSurface
                         } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.74f)
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                         },
                         label = "tab-tint",
                     )
@@ -101,16 +101,12 @@ fun FloatingTabBar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(26.dp))
+                            .clip(RoundedCornerShape(23.dp))
                             .selectable(
                                 selected = selected,
                                 onClick = {
-                                    if (tab != selectedTab) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onTabSelected(tab)
-                                    } else {
-                                        onTabSelected(tab)
-                                    }
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onTabSelected(tab)
                                 },
                                 role = Role.Tab,
                             ),
@@ -118,7 +114,7 @@ fun FloatingTabBar(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = tab.icon,
+                            imageVector = if (selected) tab.icon else tab.unselectedIcon,
                             contentDescription = null,
                             modifier = Modifier.size(22.dp),
                             tint = tint,
@@ -135,4 +131,3 @@ fun FloatingTabBar(
         }
     }
 }
-

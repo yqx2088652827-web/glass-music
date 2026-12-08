@@ -29,11 +29,13 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +51,7 @@ import com.yinyue.music.domain.model.Track
 import com.yinyue.music.ui.MusicUiState
 import com.yinyue.music.ui.components.AlbumArtwork
 import com.yinyue.music.ui.components.AlbumCard
+import com.yinyue.music.ui.components.Avatar
 import com.yinyue.music.ui.components.ScreenBottomInset
 import com.yinyue.music.ui.components.SectionHeader
 import com.yinyue.music.ui.components.SongRow
@@ -64,12 +67,19 @@ fun HomeScreen(
     onScan: () -> Unit,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
+    onOpenPersonalCenter: () -> Unit,
+    onScrollExtentChanged: (atTop: Boolean, atBottom: Boolean) -> Unit,
     scrollToTopSignal: Int,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(scrollToTopSignal) {
         if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            !listState.canScrollBackward to !listState.canScrollForward
+        }.collect { (atTop, atBottom) -> onScrollExtentChanged(atTop, atBottom) }
     }
     LazyColumn(
         state = listState,
@@ -84,7 +94,12 @@ fun HomeScreen(
         ),
     ) {
         item {
-            HomeHeader(trackCount = uiState.tracks.size)
+            HomeHeader(
+                trackCount = uiState.tracks.size,
+                nickname = uiState.settings.nickname,
+                avatarPath = uiState.settings.avatarPath,
+                onOpenPersonalCenter = onOpenPersonalCenter,
+            )
         }
 
         if (uiState.scanState.isScanning) {
@@ -186,23 +201,41 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(trackCount: Int) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(
-            text = "现在就听",
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = if (trackCount > 0) {
-                "您的本地音乐馆 · $trackCount 首"
-            } else {
-                "把本地音乐带进来，离线也能听"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun HomeHeader(
+    trackCount: Int,
+    nickname: String,
+    avatarPath: String?,
+    onOpenPersonalCenter: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "主页",
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = if (trackCount > 0) {
+                    "您的本地音乐馆 · $trackCount 首"
+                } else {
+                    "把本地音乐带进来，离线也能听"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        IconButton(onClick = onOpenPersonalCenter) {
+            Avatar(
+                nickname = nickname,
+                avatarPath = avatarPath,
+                modifier = Modifier.size(42.dp),
+            )
+        }
     }
 }
 

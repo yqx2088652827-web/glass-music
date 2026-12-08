@@ -101,6 +101,7 @@ fun SettingsScreen(
     onFolderVisibilityChange: (Set<String>) -> Unit,
     scrollToTopSignal: Int,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
 ) {
     val settings = uiState.settings
     val listState = rememberLazyListState()
@@ -130,6 +131,9 @@ fun SettingsScreen(
     BackHandler(enabled = section != null) {
         sectionName = null
     }
+    BackHandler(enabled = onBack != null && section == null) {
+        onBack?.invoke()
+    }
 
     LazyColumn(
         state = listState,
@@ -146,6 +150,17 @@ fun SettingsScreen(
         if (section == null) {
             item {
                 Column(Modifier.padding(horizontal = 4.dp)) {
+                    if (onBack != null) {
+                        IconButton(
+                            onClick = { onBack() },
+                            modifier = Modifier.align(Alignment.Start),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "返回",
+                            )
+                        }
+                    }
                     Text(
                         text = "设置",
                         style = MaterialTheme.typography.displayLarge,

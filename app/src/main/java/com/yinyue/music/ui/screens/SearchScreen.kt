@@ -33,6 +33,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,7 @@ fun SearchScreen(
     onShowActions: (Track) -> Unit,
     onOpenLibrarySection: (LibrarySection) -> Unit,
     onOpenHome: () -> Unit,
+    onScrollExtentChanged: (atTop: Boolean, atBottom: Boolean) -> Unit,
     scrollToTopSignal: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -96,6 +98,11 @@ fun SearchScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(scrollToTopSignal) {
         if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            !listState.canScrollBackward to !listState.canScrollForward
+        }.collect { (atTop, atBottom) -> onScrollExtentChanged(atTop, atBottom) }
     }
     val keyboardController = LocalSoftwareKeyboardController.current
 

@@ -54,8 +54,8 @@ fun MiniPlayer(
         hazeState = hazeState,
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp),
-        shape = RoundedCornerShape(MusicCornerRadius),
+            .height(56.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
         Row(
             modifier = Modifier

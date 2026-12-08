@@ -1,5 +1,6 @@
 package com.yinyue.music.data.lyrics
 
+import com.yinyue.music.core.util.ChineseConverter
 import com.yinyue.music.domain.model.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,7 +66,7 @@ class LyricsProvider {
         }
         best?.let { (score, content) ->
             LyricsResult(
-                content = content,
+                content = ChineseConverter.toSimplified(content),
                 isSynced = score.hasSynced,
                 source = "LRCLIB",
             )

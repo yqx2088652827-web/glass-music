@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -103,6 +104,7 @@ fun LibraryScreen(
     onBulkAddToQueue: (List<Track>) -> Unit,
     onBulkAddToPlaylist: (List<Track>) -> Unit,
     onRequestRemoveTracks: (List<Track>) -> Unit,
+    onScrollExtentChanged: (atTop: Boolean, atBottom: Boolean) -> Unit,
     scrollToTopSignal: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -154,6 +156,11 @@ fun LibraryScreen(
     }
     LaunchedEffect(scrollToTopSignal) {
         if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            !listState.canScrollBackward to !listState.canScrollForward
+        }.collect { (atTop, atBottom) -> onScrollExtentChanged(atTop, atBottom) }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
